@@ -2,7 +2,7 @@ import { $ } from "bun";
 import { z } from "zod";
 import { join, resolve } from "node:path";
 
-export async function investigator(outputDirectory: string, gameTitle: string) : Promise<string | boolean> {
+export async function investigatorSetup(outputDirectory: string, gameTitle: string) : Promise<string | boolean> {
   try {
     (await Bun.file(outputDirectory.concat(`/${gameTitle}`)).stat()).isDirectory();
     (await Bun.file(outputDirectory.concat(`/${gameTitle}/scripts`)).stat()).isDirectory();
@@ -14,6 +14,15 @@ export async function investigator(outputDirectory: string, gameTitle: string) :
 
   return "[investiagtor]: you are now allowed to use the following skill files to proceed in the workflow of analysing the decompiled game.";
 }
+
+export async function swfWrapperDetectorSKILL() : Promise<string> {
+  return await Bun.file("../skills/swf-wrapper-detector/SKILL.md").text()
+}
+
+export async function swfCarvedShellUnpackProcedureSKILL() : Promise<string> {
+  return await Bun.file("../skills/swf-carved-shell-unpack/SKILL.md").text()
+}
+
 
 /*
  * Types shared by the carved-shell tool handlers. Every handler resolves to a

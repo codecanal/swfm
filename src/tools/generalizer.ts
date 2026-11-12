@@ -34,6 +34,15 @@ function replaceAndLog(container: typeof generalizerPossibleOutputs | typeof gen
   console.error(log);
 }
 
+export async function generalizerSkill() : Promise<string> {
+  let generalizerFile = Bun.file("../../skills/generalize-game-scripts/SKILL.md");
+  if (await generalizerFile.exists()) {
+    return await generalizerFile.text();
+  } else {
+    return "error: check that `skills/generalize-game-scripts/SKILL.md` exists."
+  }
+}
+
 // A safe and verbose way to create the generalized_scripts.md file.
 export async function makeGeneralCodeFile(outputDirectory: string, gameTitle: string) : Promise<void> {
   if(!(await Bun.file(outputDirectory + "/" + gameTitle + "/" + "generalized_scripts.md").exists())) {
@@ -100,7 +109,7 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     return false;
   }
 
-  async append_general_block(scriptPath: string, description: string, PFO: string, DFC: string, DFCR?: string): Promise<void> {
+  public async append_general_block(scriptPath: string, description: string, PFO: string, DFC: string, DFCR?: string): Promise<void> {
     if (DFCR == undefined) { DFCR = ""; }
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     if (!(await generalizedScriptsFile.exists())) {
@@ -123,7 +132,7 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     }
   }
 
-  async get_general_block(scriptPath: string): Promise<string> {
+  public async get_general_block(scriptPath: string): Promise<string> {
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     let result: string = "";
     if (!(await generalizedScriptsFile.exists())) {
@@ -147,7 +156,7 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     return result;
   }
 
-  async get_general_block_property(scriptPath: string, { description, PFO, DFC, DFCR }: { description?: boolean; PFO?: boolean; DFC?: boolean; DFCR?: boolean; }): Promise<string> {
+  public async get_general_block_property(scriptPath: string, { description, PFO, DFC, DFCR }: { description?: boolean; PFO?: boolean; DFC?: boolean; DFCR?: boolean; }): Promise<string> {
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     let result: string = "";
     if (!(await generalizedScriptsFile.exists())) {
@@ -182,7 +191,7 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     return result;
   }
 
-  async remove_general_block(scriptPath: string): Promise<void> {
+  public async remove_general_block(scriptPath: string): Promise<void> {
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     if (!(await generalizedScriptsFile.exists())) {
       replaceAndLog(generalizerToolsPossibleOutputs, "gsf_not_found");

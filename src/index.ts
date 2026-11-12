@@ -3,7 +3,9 @@ import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/s
 import { McpServer } from "@modelcontextprotocol/server";
 import { decompiler } from "./tools/decompiler";
 import { investigatorSetup, investigatorCarvedShellUnpack, swfCarvedShellUnpackProcedureSKILL, swfWrapperDetectorSKILL } from "./tools/investigator";
-import { makeGeneralCodeFile } from "./tools/generalizer";
+import { generalizerSkill, ImplementedGeneralizerTools, makeGeneralCodeFile } from "./tools/generalizer";
+import { Script } from "node:vm";
+import { copyModTemplate } from "./tools/modding";
 
 function createServer() {
   const server = new McpServer({
@@ -11,9 +13,33 @@ function createServer() {
     version: "1.0.0"
   });
 
-  // DECOMPILE
   let _gameTitle: string = "";
   let _outputDirectory: string = "";
+  server.registerTool("reset_outputDirectory",
+    {
+      description: "Use This tool if you got back to a partially complete or done game directory, " + 
+                  "as most of the tools won't work without re-specifying the output directory " +
+                  "and game title",
+      inputSchema: z.object({
+        outputDirectory: z.string(),
+        gameTitle: z.string()
+      })
+    },
+    ({ outputDirectory, gameTitle }) => {
+      _outputDirectory = outputDirectory;
+      _gameTitle = gameTitle;
+      return {
+        content: [
+          {
+            type: "text",
+            text: ""
+          }
+        ]
+      }
+    }
+  )
+
+  // DECOMPILE
   server.registerTool("swf_decompiler",
     {
       description: "this is the tool responsible for decompiling a .swf file and exposing its code and assets.",
@@ -26,6 +52,7 @@ function createServer() {
       await decompiler(swfPath, outputDirectory);
       _outputDirectory = _outputDirectory;
       _gameTitle = swfPath.substring(swfPath.lastIndexOf("/")+1, swfPath.length);
+
       return {
         content: [
           {
@@ -36,6 +63,7 @@ function createServer() {
       }
     }
   );
+
 
   // INVESTIGATION
   for (const tool of investigatorCarvedShellUnpack({ gameTitle: _gameTitle, outputDirectory: _outputDirectory })) {
@@ -102,6 +130,23 @@ function createServer() {
   );
 
   //  GENERALIZING
+  server.registerPrompt("generalizer",
+    {
+      description: "The skill to start with when reaching the generalization step"
+    },
+    async ({}) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text" as const,
+            text: await generalizerSkill()
+          }
+        }
+      ]
+    })
+  )
+
   server.registerTool("generalized_file_creator",
     {
       title: "A Tool that is a part of the generalization step of the SWF workflow.",
@@ -113,24 +158,166 @@ function createServer() {
       })
     },
     async ({ outputDirectory, gameTitle }) => {
-      makeGeneralCodeFile
+      await makeGeneralCodeFile(outputDirectory, gameTitle);
       return {
         content: [
           {
             type: "text",
-            text: "done"
+            text: ""
+          }
+        ]
+      }
+    }
+  )
+
+  server.registerTool("append_general_block",
+    {
+      title: "Append to the generalized_scripts.md",
+      description: "The tool to be used corresponding to the token descipline of the generalizer skill,"+
+                   "This tool appends a general block to the `generalized_scripts.md`.",
+      inputSchema: z.object({
+        scriptPath: z.string(),
+        description: z.string(),
+        PFO: z.string().describe("Per Frame Operational (0 or 1)"), 
+        DFC: z.string().describe("Distance From Client (0, 1 or 2)"), 
+        DFCR: z.string().describe("Distance From Client Report, should be a report block, every line starts with a TAB").optional()
+      })
+    },
+    async ({ scriptPath, description, PFO, DFC, DFCR }) => {
+      let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
+      await generalizerTools.append_general_block(scriptPath, description, PFO, DFC, DFCR);
+      return {
+        content: [
+          {
+            type: "text",
+            text: ""
+          }
+        ]
+      }
+    }
+  );
+
+  server.registerTool("get_general_block",
+    {
+      title: "A Tool to get a specific general block",
+      description: "The tool used to get a specific general block from generalized_scripts.md",
+      inputSchema: z.object({
+        scriptPath: z.string()
+      })
+    },
+    async ({ scriptPath }) => {
+      let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
+      let result = await generalizerTools.get_general_block(scriptPath);
+      return {
+        content: [
+          {
+            type: "text",
+            text: result
+          }
+        ]
+      }
+    }
+  );
+
+  server.registerTool("get_general_block_property",
+    {
+      title: "A Tool to get a specific general block's property",
+      description: "The tool used to get a specific property of a specific general block from generalized_scripts.md",
+      inputSchema: z.object({
+        scriptPath: z.string(),
+        description: z.string().optional(),
+        PFO: z.string().optional(),
+        DFC: z.string().optional(),
+        DFCR: z.string().optional()
+      })
+    },
+    async ({ scriptPath, description, PFO, DFC, DFCR }) => {
+      let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
+      let result = await generalizerTools.get_general_block_property(scriptPath, {
+        description: description !== undefined,
+        PFO: PFO !== undefined,
+        DFC: DFC !== undefined,
+        DFCR: DFCR !== undefined
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: result
+          }
+        ]
+      }
+    }
+  );
+
+  server.registerTool("remove_general_block",
+    {
+      title: "A tool to remove a specific block",
+      description: "The tool used to remove a specific block from `generalized_scripts.md`",
+      inputSchema: z.object({
+        scriptPath: z.string().describe("the specific block path you want to remove.")
+      })
+    },
+    async ({ scriptPath }) => {
+      let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
+      await generalizerTools.remove_general_block(scriptPath);
+      return {
+        content: [
+          {
+            type: "text",
+            text: ""
           }
         ]
       }
     }
   )
   
+  server.registerTool("path_exists",
+    {
+      description: "A tool to check whether a path exists inside the generalized_scripts.md",
+      inputSchema: z.object({
+        scriptPath: z.string().describe("the specific block's path to check the existence of.")
+      })
+    },
+    async ({ scriptPath }) => {
+      let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
+      let result = await generalizerTools.pathExists(scriptPath);
+      return {
+        content: [
+          {
+            type: "text",
+            text: result ? "path exists" : "path doesn't exist"
+          }
+        ]
+      }
+    }
+  )
+
   // MODDING
-  server.registerPrompt("modding_target_game");
-  server.registerTool("recompile_game");
+  server.registerTool("modding_template",
+    {
+      description: "The tool to copy the mod template to the game directory",
+      inputSchema: z.object({
+        outputDirectory: z.string(),
+        gameTitle: z.string()
+      })
+    },
+    async ({ outputDirectory, gameTitle }) => {
+      await copyModTemplate(outputDirectory, gameTitle);
+      return {
+        content: [
+          {
+            type: "text",
+            text: ""
+          }
+        ]
+      }
+    }
+  );
   
   // OPTIMIZATION
-  server.registerPrompt("optimize_target_game");
+  // no tool so far.
+  
   return server;
 }
 

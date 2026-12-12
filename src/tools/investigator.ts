@@ -16,11 +16,11 @@ export async function investigatorSetup(outputDirectory: string, gameTitle: stri
 }
 
 export async function swfWrapperDetectorSKILL() : Promise<string> {
-  return await Bun.file("../skills/swf-wrapper-detector/SKILL.md").text()
+  return await Bun.file(join(import.meta.dir, "..", "..", "skills", "swf-wrapper-detector", "SKILL.md")).text()
 }
 
 export async function swfCarvedShellUnpackProcedureSKILL() : Promise<string> {
-  return await Bun.file("../skills/swf-carved-shell-unpack/SKILL.md").text()
+  return await Bun.file(join(import.meta.dir, "..", "..", "skills", "swf-carved-shell-unpack", "SKILL.md")).text()
 }
 
 

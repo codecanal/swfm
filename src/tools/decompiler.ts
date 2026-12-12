@@ -26,8 +26,8 @@ function replaceAndReturn(logIndex: string, replaceWith?: string) : void {
   if (replaceWith && replaceWith.length > 0) {
     modifiedString = decompilerPossibleLogs[logIndex as keyof typeof decompilerPossibleLogs]?.replace("{}", replaceWith);
   }
-  // console.error(modifiedString); // for hosting
-  console.log(modifiedString) // for testing
+  console.error(modifiedString); // for hosting
+  // console.log(modifiedString) // for testing
 }
 
 export async function decompiler(swfPath: string, outputDirectory: string) {
@@ -51,7 +51,7 @@ export async function decompiler(swfPath: string, outputDirectory: string) {
 }
 
 async function FFDECHandler(swfPath: string, outputDirectory: string) : Promise<void> {
-  const gameTitle = swfPath.substring(swfPath.lastIndexOf("/")+1, swfPath.length);
+  const gameTitle = swfPath.substring(swfPath.lastIndexOf("/")+1, swfPath.length).replace(/\.swf$/i, "");
   try {
     if (outputDirectory.endsWith("/")) {
       outputDirectory = outputDirectory.substring(0, outputDirectory.length-1);

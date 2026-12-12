@@ -5,6 +5,7 @@ import { decompiler } from "./tools/decompiler";
 import { investigatorSetup, investigatorCarvedShellUnpack, swfCarvedShellUnpackProcedureSKILL, swfWrapperDetectorSKILL } from "./tools/investigator";
 import { generalizerSkill, ImplementedGeneralizerTools, makeGeneralCodeFile } from "./tools/generalizer";
 import { Script } from "node:vm";
+import { join } from "node:path";
 import { copyModTemplate } from "./tools/modding";
 
 function createServer() {
@@ -13,8 +14,31 @@ function createServer() {
     version: "1.0.0"
   });
 
+  server.registerPrompt("the_swfm_workflow_manual",
+    {
+      title: "The SWFM Manual",
+      description: "This is the very first thing to call when starting an SWFM workflow, before anything else",
+    },
+    async ({}) => {
+      return {
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: await Bun.file(join(import.meta.dir, "..", "..", "skills", "general-workflow-skills", "SKILL.md")).text()
+            }
+          }
+        ]
+      }
+    }
+  )
+
   let _gameTitle: string = "";
   let _outputDirectory: string = "";
+
+  
+
   server.registerTool("reset_outputDirectory",
     {
       description: "Use This tool if you got back to a partially complete or done game directory, " + 
@@ -57,7 +81,7 @@ function createServer() {
         content: [
           {
             type: "text",
-            text: "decompiled"
+            text: ""
           }
         ]
       }
@@ -84,7 +108,7 @@ function createServer() {
         content: [
           {
             type: "text",
-            text: "decompiled"
+            text: ""
           }
         ]
       }

@@ -23,15 +23,29 @@ const generalizerToolsPossibleOutputs = {
   "removal_done": "[generalizer->append]: the targeted block was removed successfully"
 }
 
+let logsBasket: Array<String> = [];
+
 // The usually used replace and log function from other modules.
-function replaceAndLog(container: typeof generalizerPossibleOutputs | typeof generalizerToolsPossibleOutputs , logTitle: string, replaceWith?: Array<string>) {
+function replaceAndAddToBasket(container: typeof generalizerPossibleOutputs | typeof generalizerToolsPossibleOutputs , logTitle: string, replaceWith?: Array<string>) : void {
   let log: string = container[logTitle as keyof typeof container];
   if (replaceWith && replaceWith.length > 0) {
     replaceWith.forEach(element => {
       log = log.replace("{}", element)
     });
   }
-  console.error(log);
+  logsBasket.push(log);
+}
+
+function returnBasket(): String {
+  let finalResult = ""
+  logsBasket.forEach(element => {
+    finalResult += element + "\n";
+  });
+  return finalResult;
+}
+
+function emptyBasket(): void {
+  logsBasket = [];
 }
 
 export async function generalizerSkill() : Promise<string> {
@@ -44,36 +58,38 @@ export async function generalizerSkill() : Promise<string> {
 }
 
 // A safe and verbose way to create the generalized_scripts.md file.
-export async function makeGeneralCodeFile(outputDirectory: string, gameTitle: string) : Promise<void> {
+export async function makeGeneralCodeFile(outputDirectory: string, gameTitle: string) : Promise<String> {
+  emptyBasket();
   if(!(await Bun.file(outputDirectory + "/" + gameTitle + "/" + "generalized_scripts.md").exists())) {
     const makeGameDirectory = await $`mkdir -p ${outputDirectory}/${gameTitle}`.nothrow();
     const makeGeneralScriptsMD = $`touch ${outputDirectory}/${gameTitle}/generalized_scripts.md`.nothrow();
     if ((await makeGeneralScriptsMD).exitCode !== 0 || makeGameDirectory.exitCode !== 0) {
-      replaceAndLog(generalizerPossibleOutputs, "gsf_creation_error");
+      replaceAndAddToBasket(generalizerPossibleOutputs, "gsf_creation_error");
     }else {
-      replaceAndLog(generalizerPossibleOutputs, "gsf_created");
+      replaceAndAddToBasket(generalizerPossibleOutputs, "gsf_created");
     }
   } else {
-    replaceAndLog(generalizerPossibleOutputs, "gsf_already_exist", [outputDirectory, gameTitle]);
+    replaceAndAddToBasket(generalizerPossibleOutputs, "gsf_already_exist", [outputDirectory, gameTitle]);
   }
+  return returnBasket()
 }
 
 // The tool related to the Tokens descipline of the `generalize-game-scripts/SKILL.md`
 interface GeneralizedScriptsTools {
   // Appending to the `generalized_scripts.md`.
-  append_general_block(scriptPath: string, description: string, PFO: string, DFC: string, DFCR?: string) : Promise<void>;
+  append_general_block(scriptPath: string, description: string, PFO: string, DFC: string, DFCR?: string) : Promise<String>;
   
   // Getting a specific general block by scriptPath.
-  get_general_block(scriptPath: string) : Promise<string>;
+  get_general_block(scriptPath: string) : Promise<String>;
 
   // Getting a specific property of a specific general block by scriptPath
   get_general_block_property(
     scriptPath: string,
     { description, PFO, DFC, DFCR }: { description?: boolean; PFO?: boolean; DFC?: boolean; DFCR?: boolean },
-  ): Promise<string>;
+  ): Promise<String>;
   
   // Removing a specific general block
-  remove_general_block(scriptPath: string, outputDirectory: string, gameTitle: string) : Promise<void>;
+  remove_general_block(scriptPath: string, outputDirectory: string, gameTitle: string) : Promise<String>;
 
   // A method to check whether or not a path exists, it is mainly used to prevent duplicates when adding
   // general blocks to the file.
@@ -87,9 +103,10 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
   }
 
   async pathExists(scriptPath: string): Promise<boolean> {
+    emptyBasket();
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     if (!(await generalizedScriptsFile.exists())) {
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_not_found");
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_not_found");
     } else {
       // When the generalized_scripts.md is first created it is usually empty, therefore using `await` to retrieve
       // its content will throw an exception.
@@ -109,14 +126,15 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     return false;
   }
 
-  public async append_general_block(scriptPath: string, description: string, PFO: string, DFC: string, DFCR?: string): Promise<void> {
+  public async append_general_block(scriptPath: string, description: string, PFO: string, DFC: string, DFCR?: string): Promise<String> {
+    emptyBasket();
     if (DFCR == undefined) { DFCR = ""; }
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     if (!(await generalizedScriptsFile.exists())) {
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_not_found");
-      return void 0;
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_not_found");
+      return returnBasket();
     } if (await this.pathExists(scriptPath) == true){
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_append_duplicate")
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_append_duplicate")
     }  else {
       await appendFile(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md",
         `${scriptPath}\n` +
@@ -128,15 +146,18 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
         `---\n`,
         "utf8"
       );
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_append_successful");
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_append_successful");
     }
+    return returnBasket()
   }
 
-  public async get_general_block(scriptPath: string): Promise<string> {
+  public async get_general_block(scriptPath: string): Promise<String> {
+    emptyBasket();
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     let result: string = "";
     if (!(await generalizedScriptsFile.exists())) {
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_not_found");
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_not_found");
+      return returnBasket();
     } else {
       const content = await generalizedScriptsFile.text();
       let found: boolean = false;
@@ -156,11 +177,13 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     return result;
   }
 
-  public async get_general_block_property(scriptPath: string, { description, PFO, DFC, DFCR }: { description?: boolean; PFO?: boolean; DFC?: boolean; DFCR?: boolean; }): Promise<string> {
+  public async get_general_block_property(scriptPath: string, { description, PFO, DFC, DFCR }: { description?: boolean; PFO?: boolean; DFC?: boolean; DFCR?: boolean; }): Promise<String> {
+    emptyBasket();
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     let result: string = "";
     if (!(await generalizedScriptsFile.exists())) {
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_not_found");
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_not_found");
+      return returnBasket();
     } else {
       const content = await generalizedScriptsFile.text();
       let found: boolean = false;
@@ -191,17 +214,17 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
     return result;
   }
 
-  public async remove_general_block(scriptPath: string): Promise<void> {
+  public async remove_general_block(scriptPath: string): Promise<String> {
+    emptyBasket();
     const generalizedScriptsFile = Bun.file(this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts.md");
     if (!(await generalizedScriptsFile.exists())) {
-      replaceAndLog(generalizerToolsPossibleOutputs, "gsf_not_found");
+      replaceAndAddToBasket(generalizerToolsPossibleOutputs, "gsf_not_found");
     } else {
       const tmpPath = this.outputDirectory + "/" + this.gameTitle + "/" + "generalized_scripts_tmp.md";
       if(!(await Bun.file(tmpPath).exists())) {
         const makeTmpGeneralScriptsMD = $`touch ${tmpPath}`.nothrow();
         if ((await makeTmpGeneralScriptsMD).exitCode !== 0) {
-          replaceAndLog(generalizerToolsPossibleOutputs, "make_tmp_gsf_failed", [this.outputDirectory, this.gameTitle]);
-          return void 0;
+          replaceAndAddToBasket(generalizerToolsPossibleOutputs, "make_tmp_gsf_failed", [this.outputDirectory, this.gameTitle]);
         } else {
           const old_content = await generalizedScriptsFile.text();
           let found: boolean = false;
@@ -215,9 +238,10 @@ export class ImplementedGeneralizerTools implements GeneralizedScriptsTools {
             }
           }
           await $`mv ${tmpPath} ${this.outputDirectory}/${this.gameTitle}/generalized_scripts.md`;
-          replaceAndLog(generalizerToolsPossibleOutputs, "removal_done")
+          replaceAndAddToBasket(generalizerToolsPossibleOutputs, "removal_done")
         }
       }
     }
+    return returnBasket();
   }
 }

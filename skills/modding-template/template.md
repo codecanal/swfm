@@ -49,3 +49,10 @@ trigger state.
   can verify whether it is currently active.
 - The mod menu must be togglable and must not obstruct normal gameplay when
   closed.
+
+## Note
+After you build the final SWF, you should ask the user whether :
+- To leave the rest for him to test the modded file and report back if necessary.
+- Or to test the game yourself, that will require the tool called 'Ruffle'
+  to be present within the device.
+  Ruffle : A software for running SWFs and doing all sorts of operations on them.

@@ -42,8 +42,8 @@ function createServer() {
   server.registerTool("reset_outputDirectory",
     {
       description: "Use This tool if you got back to a partially complete or done game directory, " + 
-                  "as most of the tools won't work without re-specifying the output directory " +
-                  "and game title",
+                  "as most of the tools won't work without specifying the output directory " +
+                  "and game title again",
       inputSchema: z.object({
         outputDirectory: z.string(),
         gameTitle: z.string()
@@ -73,7 +73,7 @@ function createServer() {
       }),
     },
     async ({ swfPath, outputDirectory }) => {
-      await decompiler(swfPath, outputDirectory);
+      let log = await decompiler(swfPath, outputDirectory);
       _outputDirectory = _outputDirectory;
       _gameTitle = swfPath.substring(swfPath.lastIndexOf("/")+1, swfPath.length);
 
@@ -81,7 +81,7 @@ function createServer() {
         content: [
           {
             type: "text",
-            text: ""
+            text: log as string
           }
         ]
       }
@@ -103,12 +103,12 @@ function createServer() {
       })
     },
     async ({ outputDirectory, gameTitle }) => {
-      await investigatorSetup(outputDirectory, gameTitle);
+      let log = await investigatorSetup(outputDirectory, gameTitle);
       return {
         content: [
           {
             type: "text",
-            text: ""
+            text: `${log}`
           }
         ]
       }
@@ -182,12 +182,12 @@ function createServer() {
       })
     },
     async ({ outputDirectory, gameTitle }) => {
-      await makeGeneralCodeFile(outputDirectory, gameTitle);
+      let log = await makeGeneralCodeFile(outputDirectory, gameTitle);
       return {
         content: [
           {
             type: "text",
-            text: ""
+            text: log as string
           }
         ]
       }
@@ -209,12 +209,12 @@ function createServer() {
     },
     async ({ scriptPath, description, PFO, DFC, DFCR }) => {
       let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
-      await generalizerTools.append_general_block(scriptPath, description, PFO, DFC, DFCR);
+      let log = await generalizerTools.append_general_block(scriptPath, description, PFO, DFC, DFCR);
       return {
         content: [
           {
             type: "text",
-            text: ""
+            text: log as string
           }
         ]
       }
@@ -236,7 +236,7 @@ function createServer() {
         content: [
           {
             type: "text",
-            text: result
+            text: result as string
           }
         ]
       }
@@ -267,7 +267,7 @@ function createServer() {
         content: [
           {
             type: "text",
-            text: result
+            text: result as string
           }
         ]
       }
@@ -284,12 +284,12 @@ function createServer() {
     },
     async ({ scriptPath }) => {
       let generalizerTools = new ImplementedGeneralizerTools(_outputDirectory, _gameTitle);
-      await generalizerTools.remove_general_block(scriptPath);
+      let log = await generalizerTools.remove_general_block(scriptPath);
       return {
         content: [
           {
             type: "text",
-            text: ""
+            text: log as string
           }
         ]
       }
@@ -327,12 +327,12 @@ function createServer() {
       })
     },
     async ({ outputDirectory, gameTitle }) => {
-      await copyModTemplate(outputDirectory, gameTitle);
+      let log = await copyModTemplate(outputDirectory, gameTitle);
       return {
         content: [
           {
             type: "text",
-            text: ""
+            text: log as string
           }
         ]
       }

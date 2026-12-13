@@ -2,9 +2,8 @@ import { z } from "zod";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { McpServer } from "@modelcontextprotocol/server";
 import { decompiler } from "./tools/decompiler";
-import { investigatorSetup, investigatorCarvedShellUnpack, swfCarvedShellUnpackProcedureSKILL, swfWrapperDetectorSKILL } from "./tools/investigator";
+import { investigatorSetup, investigatorCarvedShellUnpack, swfCarvedShellUnpackProcedureSKILL, swfWrapperDetectorSKILL, CarvedShellUnpack } from "./tools/investigator";
 import { generalizerSkill, ImplementedGeneralizerTools, makeGeneralCodeFile } from "./tools/generalizer";
-import { Script } from "node:vm";
 import { join } from "node:path";
 import { copyModTemplate } from "./tools/modding";
 
@@ -14,30 +13,25 @@ function createServer() {
     version: "1.0.0"
   });
 
-  server.registerPrompt("the_swfm_workflow_manual",
+  server.registerResource( // This is the very first thing to be called when starting the SWFM workflow.
+    "the_swfm_workflow_manual",
+    "swfm://skills/general-workflow-skills/SKILL.md",
     {
       title: "The SWFM Manual",
-      description: "This is the very first thing to call when starting an SWFM workflow, before anything else",
+      mimeType: "text/plain"
     },
-    async ({}) => {
-      return {
-        messages: [
-          {
-            role: "user",
-            content: {
-              type: "text",
-              text: await Bun.file(join(import.meta.dir, "..", "..", "skills", "general-workflow-skills", "SKILL.md")).text()
-            }
-          }
-        ]
-      }
-    }
+    async uri => ({
+      contents: [
+        {
+          uri: uri.href,
+          text: await Bun.file(join(import.meta.dir, "..", "skills", "general-workflow-skills", "SKILL.md")).text()
+        }
+      ]
+    })
   )
 
   let _gameTitle: string = "";
   let _outputDirectory: string = "";
-
-  
 
   server.registerTool("reset_outputDirectory",
     {
@@ -52,11 +46,12 @@ function createServer() {
     ({ outputDirectory, gameTitle }) => {
       _outputDirectory = outputDirectory;
       _gameTitle = gameTitle;
+      shell = new CarvedShellUnpack({ outputDirectory, gameTitle });
       return {
         content: [
           {
             type: "text",
-            text: ""
+            text: "done"
           }
         ]
       }
@@ -76,7 +71,6 @@ function createServer() {
       let log = await decompiler(swfPath, outputDirectory);
       _outputDirectory = _outputDirectory;
       _gameTitle = swfPath.substring(swfPath.lastIndexOf("/")+1, swfPath.length);
-
       return {
         content: [
           {
@@ -88,10 +82,33 @@ function createServer() {
     }
   );
 
-
   // INVESTIGATION
+  function dispatchCarvedShell(shell: CarvedShellUnpack, name: string, args: any) {
+    switch (name) {
+      case "swf_carved_shell_probe":
+        return shell.probe(args.swfPath);
+      case "swf_carved_shell_unpack":
+        return shell.unpack(args.swfPath, args.maxDepth);
+      case "swf_carved_shell_verify":
+        return shell.verify(args.outerSwfPath, args.innerSwfPath);
+      case "swf_carved_shell_repack":
+        return shell.repack(args.outerSwfPath, args.patchedInnerSwfPath, args.finalSwfPath, args.tagId);
+      default:
+        throw new Error(`unknown carved-shell tool: ${name}`);
+    }
+  }
+
+  let shell = new CarvedShellUnpack({ gameTitle: _gameTitle, outputDirectory: _outputDirectory });
+
   for (const tool of investigatorCarvedShellUnpack({ gameTitle: _gameTitle, outputDirectory: _outputDirectory })) {
-    server.registerTool(tool.name, { description: tool.description, inputSchema: tool.inputSchema }, tool.handler);
+    server.registerTool(
+      tool.name,
+      { description: tool.description, inputSchema: tool.inputSchema },
+      async (args) => {
+        const run = await dispatchCarvedShell(shell, tool.name, args);
+        return shell.toResult(run);
+      }
+    );
   }
 
   server.registerTool("investigate_setup",
@@ -115,57 +132,53 @@ function createServer() {
     }
   );
 
-  server.registerPrompt("investigate_wrapper", 
+  server.registerResource(
+    "investigatee_wrapper_manual",
+    "swfm://skills/investigate-wrapper-detector/SKILL.md",
     {
       title: "The SWF wrapper detection skill",
-      description: "This is the wrapper detection skill that will be used to detect the SWF wrapper of the target game. " + 
-                   "it should be used in the investigation step of the SWFM workflow."
+      mimeType: "text/plain"
     },
-    async ({}) => ({
-      messages: [
+    async uri => ({
+      contents: [
         {
-          role: "user" as const,
-          content: {
-            type: "text" as const,
-            text: await swfWrapperDetectorSKILL()
-          }
+          uri: uri.href,
+          text: await swfWrapperDetectorSKILL()
         }
       ]
     })
-  );
+  )
   
-  server.registerPrompt("investigate_carved_shell",
+  server.registerResource(
+    "investigate_carved_shell_manual",
+    "swfm://skills/swf-carved-shell-unpack/SKILL.md",
     {
       title: "The SWF carved shell skill",
-      description: "This is the skill to be used to check and deal with the cases of incomplete game code where " +
-                  "the full code is hidden inside a carved shell."
+      mimeType: "text/plain"
     },
-    async ({}) => ({
-      messages: [
+    async uri => ({
+      contents: [
         {
-          role: "user" as const,
-          content: {
-            type: "text" as const,
-            text: await swfCarvedShellUnpackProcedureSKILL()
-          }
+          uri: uri.href,
+          text: await swfCarvedShellUnpackProcedureSKILL()
         }
       ]
     })
-  );
+  )
 
   //  GENERALIZING
-  server.registerPrompt("generalizer",
+  server.registerResource(
+    "generalizer_manual",
+    "swfm://skills/generalize-game-scripts/SKILL.md",
     {
-      description: "The skill to start with when reaching the generalization step"
+      title: "The Skill of the generalization step",
+      mimeType: "text/plain"
     },
-    async ({}) => ({
-      messages: [
+    async uri => ({
+      contents: [
         {
-          role: "user",
-          content: {
-            type: "text" as const,
-            text: await generalizerSkill()
-          }
+          uri: uri.href,
+          text: await generalizerSkill()
         }
       ]
     })
@@ -341,7 +354,28 @@ function createServer() {
   
   // OPTIMIZATION
   // no tool so far.
-  
+
+  // User prompts
+  server.registerPrompt(
+    "basic_swfm_prompt",
+    {
+      title: "A Basic SWF Prompt",
+      description: "Use this prompt to start the SWFM workflow on a specific .swf",
+      argsSchema: z.object({ pathToSWF: z.string() })
+    },
+    async ({ pathToSWF }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Apply the SWFM workflow to ${pathToSWF} as specified in the SWF workflow manual resource, writing the output to the same directory as the file.`
+          }
+        }
+      ]
+    })
+  )
+
   return server;
 }
 

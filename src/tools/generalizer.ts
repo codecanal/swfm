@@ -1,6 +1,7 @@
 import { $ } from "bun";
 import { match } from "node:assert";
 import { appendFile } from "node:fs/promises";
+import { join } from "node:path";
 
 
 // gsf: Generealized Scripts File, A markdown file containing the game scripts longside general info for them.
@@ -49,7 +50,7 @@ function emptyBasket(): void {
 }
 
 export async function generalizerSkill() : Promise<string> {
-  let generalizerFile = Bun.file("../../skills/generalize-game-scripts/SKILL.md");
+  let generalizerFile = Bun.file(join(import.meta.dir, "..", "..", "skills", "generalize-game-scripts", "SKILL.md"));
   if (await generalizerFile.exists()) {
     return await generalizerFile.text();
   } else {

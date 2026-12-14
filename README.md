@@ -37,33 +37,34 @@ The procedures live in [`skills/`](skills/), each a `SKILL.md` the agent can loa
 | [`generalize-game-scripts`](skills/generalize-game-scripts/SKILL.md) | Builds the compact per-file catalog `generalized_scripts.md`. Defines the block format and the `PFO` (per-frame operational), `DFC` (distance from client, 0/1/2) and `DFCR` (distance from client report) properties, and the mandatory stop gate that measures cost, writes `game_analysis.md`, and offers the user three modes: goal-specific lazy pass, script-assisted hybrid, or full analysis. |
 | [`modding-template`](skills/modding-template/template.md) | The default mod request template: fill in the placeholders (game title, output directory, menu position, trigger button, mod functions and their keys) and hand it back to the agent, which selects the scripts to modify from their `DFC`/`DFCR` catalog entries. |
 
-The carved-shell helper is a standalone Bun script:
-
-```bash
-bun skills/swf-carved-shell-unpack/unpack-carved-swf.ts unpack <outer.swf> [outdir] [--depth N]
-bun skills/swf-carved-shell-unpack/unpack-carved-swf.ts verify <outer.swf> <inner.swf> [--tag-id N]
-bun skills/swf-carved-shell-unpack/unpack-carved-swf.ts repack <outer.swf> <patched-inner.swf> -o <final.swf> [--tag-id N]
-```
-
 ### Evidence
 
 This is a screenshot for the first 3 steps of the SWFM workflow, applied with the model _SubQ Savant 1.4_ in opencode, which did them all for just ~80K tokens, and then made a simple mod for 120K tokens more.
 
 The target game was _Bob the Robber 2_; you can get it from Flashpoint Archive [here](https://flashpointarchive.org/view?id=fe964fe7-bec1-7e2c-3314-06919adfb66b).
 
-_screenshot1_
+![SWFM workflow, steps 1 to 3](media/imgs/screenshot-2026-12-13_22-27-04-ghostty.png)
+![SWFM workflow, modding and optimization](media/imgs/screenshot-2026-12-13_22-27-09-ghostty.png)
 
 Prompts used:
 
-1. `Apply the SWFM workflow to /home/luigi/Projects/testing/bob_the_robber_2.swf as specified in the SWF workflow manual, writing the output to the same directory as the file.`
-with the help of `/swfm:basic_swfm_prompt`
-2. `using the default modding template, create the following mod menu : a trigger button to change the player speed by 4 modes : x1, x2, x3, x5, the button to switch mode is 'g'`
-
+1. `Apply the SWFM workflow to /home/luigi/Projects/testing/bob_the_robber_2.swf as specified in the SWF workflow manual resource, writing the output to the same directory as the file.`
+with the help of `/swfm:basic_swfm_prompt <swf_path>`
+2. 
+```
+Using the default mod template, create the following mod menu :
+- A trigger button to change the player's speed by 4 modes, which are x1 x2 x3 x5; the trigger button is G.
+- A button to add +100 funds to the player.
+- A trigger button that, when triggered, the items the player currently have won't disappear after use.
+- A trigger button that when triggered, if a level has an elevator, it will speed up by x10.
+```
 
 
 And here's the final modded game:
 
-_vid1_
+[![Watch the mod test video](media/vids/bob_the_robber_mod_test-poster.jpg)](media/vids/bob_the_robber_mod_test.mp4)
+
+_Click the preview to watch the video (`media/vids/bob_the_robber_mod_test.mp4`). GitHub doesn't play videos embedded in READMEs, so it opens from the link instead._
 
 ### Requirements
 

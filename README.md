@@ -60,9 +60,7 @@ Using the default mod template, create the following mod menu :
 ```
 
 
-And here's the final modded game:
-
-[![Watch the mod test video](media/vids/bob_the_robber_mod_test-poster.jpg)](media/vids/bob_the_robber_mod_test.mp4)
+And here's the final modded game: [here](media/vids/bob_the_robber_mod_test.mp4)
 
 _Click the preview to watch the video (`media/vids/bob_the_robber_mod_test.mp4`). GitHub doesn't play videos embedded in READMEs, so it opens from the link instead._
 
@@ -83,7 +81,7 @@ bun install
 Run the MCP server:
 
 ```bash
-bun run index.ts
+bun run src/index.ts
 ```
 
 Type check:
